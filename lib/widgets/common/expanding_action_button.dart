@@ -27,8 +27,7 @@ class _ExpandingActionButtonState extends State<ExpandingActionButton>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 250),
     );
   }
 
@@ -53,12 +52,14 @@ class _ExpandingActionButtonState extends State<ExpandingActionButton>
   Widget build(BuildContext context) {
     return Stack(
       alignment: Alignment.bottomCenter,
-      clipBehavior: Clip.none, // Allow buttons to appear outside the Stack's initial bounds
       children: [
         // This is the transparent overlay to catch taps and close the menu.
-        // It's placed first in the Stack to be at the "back".
-        if (_isOpen)
-          Positioned.fill(
+        // It is ignored by hit testing so it doesn't block taps to widgets behind it.
+        IgnorePointer(
+          ignoring: !_isOpen,
+          child: AnimatedOpacity(
+            opacity: _isOpen ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 250),
             child: GestureDetector(
               onTap: _toggle,
               child: Container(
@@ -66,13 +67,14 @@ class _ExpandingActionButtonState extends State<ExpandingActionButton>
               ),
             ),
           ),
-        // The expanding action buttons are built here, rendered on top of the overlay.
+        ),
+        // The expanding action buttons are built here.
         ..._buildExpandingButtons(),
         // The main FloatingActionButton that is always visible.
         // It will scale down when the menu is open, effectively disappearing.
         ScaleTransition(
           scale: Tween<double>(begin: 1.0, end: 0.0).animate(
-            CurvedAnimation(parent: _controller, curve: Curves.fastOutSlowIn),
+            CurvedAnimation(parent: _controller, curve: Curves.easeOut),
           ),
           child: FloatingActionButton(
             onPressed: _toggle,
@@ -112,8 +114,8 @@ class _ExpandingActionButtonState extends State<ExpandingActionButton>
             );
           },
           // Fade the buttons in and out for a smooth appearance.
-          child: FadeTransition(
-            opacity: _controller,
+          child: ScaleTransition(
+            scale: _controller,
             child: _buildSmallFab(
               items[i]['icon'] as IconData,
               items[i]['onTap'] as VoidCallback,
