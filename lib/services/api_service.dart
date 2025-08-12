@@ -12,7 +12,6 @@ class ApiException implements Exception {
 class ApiService {
   final String baseUrl = "https://financetracker.eastus.cloudapp.azure.com/api";
 
-  // This private helper is for API calls that return a JSON object (Map).
   Map<String, dynamic> _handleObjectResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return {};
@@ -29,7 +28,7 @@ class ApiService {
     }
   }
 
-  // --- User Authentication (Uses Object Response) ---
+  // --- User Authentication ---
   Future<Map<String, dynamic>> register(String username, String email, String password) async {
     final response = await http.post(
       Uri.parse('$baseUrl/users/register/'),
@@ -48,18 +47,25 @@ class ApiService {
     return _handleObjectResponse(response);
   }
 
-  // --- Transactions (getTransactions returns a List) ---
+  // --- THIS METHOD WAS MISSING ---
+  Future<Map<String, dynamic>> getUserDetails(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/users/me/'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    return _handleObjectResponse(response);
+  }
+
+  // --- Transactions ---
   Future<List<dynamic>> getTransactions(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/transactions/get/'),
       headers: {'Authorization': 'Bearer $token'},
     );
-    // We handle this response directly because it's a List, not a Map.
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return [];
       return jsonDecode(response.body);
     } else {
-      // Re-using the error logic from the helper
       String errorMessage = 'An unknown error occurred.';
       try {
         final errorData = jsonDecode(response.body);
@@ -71,7 +77,6 @@ class ApiService {
     }
   }
 
-  // --- Other API Calls (Use Object Response) ---
   Future<Map<String, dynamic>> getTransactionSummary(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/transactions/summary/'),
