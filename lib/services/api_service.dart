@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/io_client.dart';
+import 'package:intl/intl.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -13,6 +14,15 @@ class ApiException implements Exception {
 
 class ApiService {
   final String baseUrl = "https://financetracker.eastus.cloudapp.azure.com/api";
+
+  // --- CACHING LOGIC ---
+  // A private variable to hold the cached user details.
+  Map<String, dynamic>? _cachedUserDetails;
+
+  // A public method to clear the cache, e.g., on logout or refresh.
+  void clearUserCache() {
+    _cachedUserDetails = null;
+  }
 
   Map<String, dynamic> _handleObjectResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -28,6 +38,28 @@ class ApiService {
       }
       throw ApiException(errorMessage);
     }
+  }
+
+  Future<Map<String, dynamic>> emailPdfReport(String token, {DateTime? startDate, DateTime? endDate}) async {
+    final body = <String, String>{};
+    final DateFormat formatter = DateFormat('yyyy-MM-dd');
+
+    if (startDate != null) {
+      body['start_date'] = formatter.format(startDate);
+    }
+    if (endDate != null) {
+      body['end_date'] = formatter.format(endDate);
+    }
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/transactions/report/email/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+    return _handleObjectResponse(response);
   }
 
   Future<Map<String, dynamic>> register(String username, String email, String password) async {
@@ -48,12 +80,17 @@ class ApiService {
     return _handleObjectResponse(response);
   }
 
+  // --- MODIFIED: This method now uses the cache ---
   Future<Map<String, dynamic>> getUserDetails(String token) async {
+    if (_cachedUserDetails != null) {
+      return _cachedUserDetails!;
+    }
     final response = await http.get(
       Uri.parse('$baseUrl/users/me/'),
       headers: {'Authorization': 'Bearer $token'},
     );
-    return _handleObjectResponse(response);
+    _cachedUserDetails = _handleObjectResponse(response);
+    return _cachedUserDetails!;
   }
 
   Future<List<dynamic>> getTransactions(String token) async {
@@ -76,7 +113,6 @@ class ApiService {
     }
   }
 
-  // --- MODIFIED: This method now accepts an optional date range ---
   Future<Map<String, dynamic>> getTransactionSummary(String token, {String? startDate, String? endDate}) async {
     var uri = Uri.parse('$baseUrl/transactions/summary/');
     if (startDate != null && endDate != null) {

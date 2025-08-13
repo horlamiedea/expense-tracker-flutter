@@ -34,14 +34,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final token = prefs.getString('accessToken') ?? '';
 
     try {
-      // Future.wait returns a List<Object>, so we need to cast the results.
       final results = await Future.wait([
         _apiService.getUserDetails(token),
         _apiService.getTransactions(token),
       ]);
 
-      // --- CORRECTION IS HERE ---
-      // Explicitly cast the results from Object to their expected types.
       final userDetails = results[0] as Map<String, dynamic>;
       final transactionList = results[1] as List<dynamic>;
 
@@ -59,7 +56,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  // MODIFIED: This method now clears the user cache before fetching new data.
   Future<void> _refreshDashboard() async {
+    // Invalidate the cache to ensure user data is re-fetched.
+    _apiService.clearUserCache();
     setState(() {
       _startDate = DateTime.now().subtract(const Duration(days: 30));
       _endDate = DateTime.now();

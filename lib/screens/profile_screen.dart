@@ -27,13 +27,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<User> _fetchUserDetails() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('accessToken') ?? '';
+    // This call will now hit the cache if data is available.
     final response = await _apiService.getUserDetails(token);
     return User.fromJson(response);
   }
 
+  // MODIFIED: This method now clears the user cache on logout.
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
+    
+    // Clear the cache and the stored token.
+    _apiService.clearUserCache();
     await prefs.remove('accessToken');
+
     if (context.mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const AuthScreen()),
@@ -42,19 +48,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // --- CORRECTION IS HERE: This method now expects a String URL ---
   Future<void> _authorizeGmail(BuildContext context) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('accessToken') ?? '';
 
     try {
-      // The service call now directly returns the URL string.
       final String authUrlString = await _apiService.authorizeGmail(token);
       final authUrl = Uri.parse(authUrlString);
 
       if (await canLaunchUrl(authUrl)) {
-        // Launch the URL in an external browser.
         await launchUrl(authUrl, mode: LaunchMode.externalApplication);
       } else {
         throw Exception('Could not launch $authUrl');
