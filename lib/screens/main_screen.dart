@@ -13,12 +13,8 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   final PageController _pageController = PageController();
-  final List<Widget> _screens = const [
-    DashboardScreen(),
-    TransactionsScreen(),
-    ProfileScreen(),
-  ];
-
+  
+  // This function will be passed to the DashboardScreen.
   void _navigateToPage(int pageIndex) {
     _pageController.animateToPage(
       pageIndex,
@@ -29,11 +25,19 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // --- CORRECTION IS HERE ---
+    // The list of screens is now defined inside the build method
+    // so it can access the _navigateToPage function.
+    final List<Widget> screens = [
+      DashboardScreen(onViewAll: () => _navigateToPage(1)), // Correctly pass the callback
+      const TransactionsScreen(),
+      const ProfileScreen(),
+    ];
+
     return Scaffold(
       body: PageView(
         controller: _pageController,
-        children: _screens,
-        // Disable manual swipe gestures
+        children: screens, // Use the correctly initialized list
         physics: const NeverScrollableScrollPhysics(),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,

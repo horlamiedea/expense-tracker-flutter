@@ -1,5 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:io';
+import 'package:http/io_client.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -28,7 +30,6 @@ class ApiService {
     }
   }
 
-  // --- User Authentication ---
   Future<Map<String, dynamic>> register(String username, String email, String password) async {
     final response = await http.post(
       Uri.parse('$baseUrl/users/register/'),
@@ -47,7 +48,6 @@ class ApiService {
     return _handleObjectResponse(response);
   }
 
-  // --- THIS METHOD WAS MISSING ---
   Future<Map<String, dynamic>> getUserDetails(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/users/me/'),
@@ -56,7 +56,6 @@ class ApiService {
     return _handleObjectResponse(response);
   }
 
-  // --- Transactions ---
   Future<List<dynamic>> getTransactions(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/transactions/get/'),
@@ -77,9 +76,17 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> getTransactionSummary(String token) async {
+  // --- MODIFIED: This method now accepts an optional date range ---
+  Future<Map<String, dynamic>> getTransactionSummary(String token, {String? startDate, String? endDate}) async {
+    var uri = Uri.parse('$baseUrl/transactions/summary/');
+    if (startDate != null && endDate != null) {
+      uri = uri.replace(queryParameters: {
+        'startdate': startDate,
+        'enddate': endDate,
+      });
+    }
     final response = await http.get(
-      Uri.parse('$baseUrl/transactions/summary/'),
+      uri,
       headers: {'Authorization': 'Bearer $token'},
     );
     return _handleObjectResponse(response);
@@ -101,12 +108,29 @@ class ApiService {
     return _handleObjectResponse(response);
   }
 
-  Future<Map<String, dynamic>> authorizeGmail(String token) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/transactions/authorize-gmail/'),
-      headers: {'Authorization': 'Bearer $token'},
-    );
-    return _handleObjectResponse(response);
+  Future<String> authorizeGmail(String token) async {
+    final baseClient = HttpClient();
+    baseClient.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+    final client = IOClient(baseClient);
+
+    final request = http.Request('GET', Uri.parse('$baseUrl/transactions/authorize-gmail/'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..followRedirects = false;
+
+    final streamedResponse = await client.send(request);
+
+    if (streamedResponse.statusCode == 302) {
+      final location = streamedResponse.headers['location'];
+      if (location != null) {
+        return location;
+      } else {
+        throw ApiException('Redirect location not found in response.');
+      }
+    } else {
+      final response = await http.Response.fromStream(streamedResponse);
+      final data = jsonDecode(response.body);
+      throw ApiException(data['detail'] ?? 'Failed to start authorization.');
+    }
   }
 
   Future<Map<String, dynamic>> syncGmailTransactions(String token) async {

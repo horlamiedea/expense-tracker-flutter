@@ -8,34 +8,32 @@ class TransactionListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = transaction.isDebit ? Colors.red : Colors.green;
-    final icon = transaction.isDebit ? Icons.arrow_downward : Icons.arrow_upward;
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final Color color = transaction.isDebit ? Colors.red.shade400 : Colors.green.shade400;
+    // --- UPDATED: Using new icons as requested ---
+    final IconData icon = transaction.isDebit ? Icons.arrow_outward : Icons.arrow_downward;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
-          child: Icon(icon, color: color),
-        ),
-        title: Text(
-          transaction.narration,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(formatDate(transaction.date)),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              formatCurrency(transaction.amount),
-              style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 16),
-            ),
-            Text(transaction.category?.name ?? 'Uncategorized', style: Theme.of(context).textTheme.bodySmall),
-          ],
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: isDarkMode ? color.withOpacity(0.2) : color.withOpacity(0.1),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(
+        transaction.narration,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        '${formatDate(transaction.date)} • ${transaction.category?.name ?? 'Uncategorized'}',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      trailing: Text(
+        '${transaction.isDebit ? '-' : '+'}${formatCurrency(transaction.amount)}',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: color,
+          fontSize: 16,
         ),
       ),
     );

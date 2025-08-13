@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../screens/auth_screen.dart';
 import '../theme/theme_notifier.dart';
-import '../models/user_model.dart'; // Import the User model
+import '../models/user_model.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -31,28 +31,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return User.fromJson(response);
   }
 
-  // Handles user logout by removing the token and navigating to the AuthScreen.
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('accessToken');
     if (context.mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const AuthScreen()),
-        (Route<dynamic> route) => false, // This removes all previous routes.
+        (Route<dynamic> route) => false,
       );
     }
   }
 
-  // Initiates the Gmail authorization flow by opening the URL from the backend.
+  // --- CORRECTION IS HERE: This method now expects a String URL ---
   Future<void> _authorizeGmail(BuildContext context) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('accessToken') ?? '';
 
     try {
-      final response = await _apiService.authorizeGmail(token);
-      final authUrl = Uri.parse(response['authorization_url']);
+      // The service call now directly returns the URL string.
+      final String authUrlString = await _apiService.authorizeGmail(token);
+      final authUrl = Uri.parse(authUrlString);
+
       if (await canLaunchUrl(authUrl)) {
+        // Launch the URL in an external browser.
         await launchUrl(authUrl, mode: LaunchMode.externalApplication);
       } else {
         throw Exception('Could not launch $authUrl');
@@ -66,7 +68,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Access the ThemeNotifier to control dark/light mode.
     final themeNotifier = Provider.of<ThemeNotifier>(context);
 
     return Scaffold(
@@ -77,7 +78,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // User details card
           FutureBuilder<User>(
             future: _userDetailsFuture,
             builder: (context, snapshot) {
@@ -95,12 +95,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 );
               }
-              return const SizedBox.shrink(); // Hide if there's an error or no data
+              return const SizedBox.shrink();
             },
           ),
           const SizedBox(height: 24),
-
-          // Settings Section
           Text('Settings', style: Theme.of(context).textTheme.titleMedium),
           Card(
             child: Column(
@@ -125,8 +123,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 24),
-
-          // Logout Button
           Card(
             color: Colors.red.withOpacity(0.1),
             child: ListTile(
